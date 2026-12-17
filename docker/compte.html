@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prépa TCF – Mon compte</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,700;112,800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1020);--ink:light-dark(#111318,#eef0f7);--mut:light-dark(#5a5f6e,#a6abbd);--line:light-dark(#e3e5ec,#272c44);--card:light-dark(#f5f6fa,#151a30);--blue:light-dark(#1f3fd1,#3b5cff);--red:light-dark(#e4002b,#ff3d5e);--ok:light-dark(#0f7a3d,#3fd07f)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif}
+h1,h2,h3{font-family:Archivo,"Arial Narrow",sans-serif;font-stretch:112%;font-weight:800;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(30px,4.6vw,44px)}h2{font-size:clamp(24px,3vw,30px);margin-top:36px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 18px}
+header{border-bottom:1px solid var(--line)}header .wrap{display:flex;align-items:center;justify-content:space-between;min-height:60px;gap:12px}
+.logo{font-family:Archivo,sans-serif;font-stretch:112%;font-weight:800;font-size:21px;display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink)}
+.logo i{display:inline-block;width:10px;height:22px;background:var(--blue);box-shadow:10px 0 0 #fff,20px 0 0 var(--red);margin-right:22px;outline:1px solid var(--line)}
+main{padding:32px 0 60px}
+.card{background:var(--card);border-radius:14px;padding:20px;margin:14px 0}
+.kpis{display:flex;gap:26px;flex-wrap:wrap}.kpis b{display:block;font-family:Archivo,sans-serif;font-stretch:112%;font-size:28px}.kpis span{color:var(--mut);font-size:14px}
+.btn{display:inline-flex;justify-content:center;align-items:center;min-height:44px;padding:8px 16px;border-radius:10px;border:2px solid var(--blue);background:var(--blue);color:#fff;font-weight:600;font-size:15px;font-family:inherit;cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--blue)}.btn.sm{min-height:34px;padding:4px 10px;font-size:14px}.btn.red{background:var(--red);border-color:var(--red)}
+.btn:disabled{opacity:.5}
+input,select{min-height:42px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:15px;font-family:inherit}
+label{font-weight:600;font-size:14px;display:block;margin:8px 0 4px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.plan{border:2px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:6px}.plan.cur{border-color:var(--ok)}
+.price{font-family:Archivo,sans-serif;font-stretch:112%;font-size:32px;font-weight:800}.old{text-decoration:line-through;color:var(--mut);font-size:16px;margin-left:6px}
+.note{color:var(--mut);font-size:14px}.ok{color:var(--ok);font-weight:700}.err{color:var(--red);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}th{background:var(--card)}
+.tw{overflow-x:auto}.pay{white-space:pre-line;background:var(--bg);border-left:4px solid var(--blue);padding:12px 14px;border-radius:6px}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:var(--card);border:1px solid var(--line)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="logo" href="/"><i></i>Prépa TCF</a><div class="row" style="align-items:center"><a href="/">Retour à la plateforme</a><a href="#" id="logout">Déconnexion</a></div></div></header>
+<main class="wrap">
+ <h1>Mon compte</h1>
+ <div class="card" id="me">Chargement…</div>
+
+ <h2 id="offres">Changer d'offre</h2>
+ <p>Choisissez une offre et une durée. Vous recevez une référence et les instructions de paiement ; votre offre est activée dès que le paiement est reçu.</p>
+ <div class="plans" id="plans"></div>
+ <div id="payres"></div>
+ <div id="myreq"></div>
+
+ <h2>Mot de passe</h2>
+ <div class="card"><form id="pwf" class="row">
+  <div><label for="old">Mot de passe actuel</label><input id="old" type="password" autocomplete="current-password"></div>
+  <div><label for="npw">Nouveau mot de passe</label><input id="npw" type="password" autocomplete="new-password" minlength="8"></div>
+  <button class="btn">Modifier</button><span id="pwst" class="note" role="status"></span></form></div>
+
+ <section id="admin" hidden>
+  <h2>Administration</h2>
+  <p class="note" id="aistate"></p>
+  <h3>Demandes de paiement</h3>
+  <div class="tw" id="reqs"></div>
+  <h3 style="margin-top:24px">Comptes</h3>
+  <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Rechercher un e-mail ou un nom" style="flex:1"></div>
+  <div class="tw" id="users"></div>
+ </section>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const day=t=>t?new Date(t).toLocaleDateString('fr-FR'):'';
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Erreur '+r.status);return j});
+let ME,P;
+const promoOn=()=>!P.promo||!P.promo.jusqu_au||new Date(P.promo.jusqu_au+'T23:59:59')>=new Date();
+const unit=o=>promoOn()&&o.promo?o.promo:o.prix;
+const price=(o,m)=>m===1?unit(o):Math.round(unit(o)*m*(m>=6?.8:m>=3?.9:1));
+const nameOf=id=>(P.offres.find(o=>o.id===id)||{}).nom||id;
+
+async function load(){
+ const r=await fetch('/api/me');if(r.status===401){location.href='/login.html';return}
+ ME=await r.json();P=await (await fetch('/api/plans')).json();
+ const R=ME.rights,u=ME.usage;
+ $('#me').innerHTML=`<p><b>${esc(ME.name)}</b> · ${esc(ME.email)}</p><div class="kpis">
+  <div><b>${esc(ME.planName)}</b><span>${ME.until?'jusqu\'au '+day(ME.until):'offre actuelle'}</span></div>
+  <div><b>${u.exams}${R.examsLeft==null?'':' / '+(u.exams+R.examsLeft)}</b><span>examens blancs ce mois-ci</span></div>
+  ${(P.offres.find(o=>o.id===ME.plan)||{}).ia_par_mois?`<div><b>${u.ai}</b><span>corrections IA ce mois-ci</span></div>`:''}</div>`;
+ $('#plans').innerHTML=P.offres.filter(o=>o.prix>0).map(o=>`<div class="plan ${o.id===ME.plan?'cur':''}"><h3>${esc(o.nom)} ${o.id===ME.plan?'<span class="tag">offre actuelle</span>':''}</h3>
+  <div class="price">${unit(o)} ${esc(P.devise)}<span class="note"> / mois</span>${unit(o)<o.prix?`<span class="old">${o.prix} ${esc(P.devise)}</span>`:''}</div>
+  <ul>${o.avantages.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>
+  <label for="m-${o.id}">Durée</label><select id="m-${o.id}">${[1,3,6].map(m=>`<option value="${m}">${m} mois – ${price(o,m)} ${esc(P.devise)}${m>1?' (−'+(m>=6?20:10)+' %)':''}</option>`).join('')}</select>
+  <button class="btn" data-sub="${o.id}" style="margin-top:8px">${o.id===ME.plan?'Prolonger':'Choisir '+esc(o.nom)}</button></div>`).join('');
+ myReq();
+ if(ME.role==='admin'){$('#admin').hidden=false;admin()}
+ if(location.hash)document.querySelector(location.hash)?.scrollIntoView();
+}
+async function myReq(){
+ const L=await (await fetch('/api/subscribe')).json();
+ $('#myreq').innerHTML=L.length?`<h3 style="margin-top:20px">Mes demandes</h3><div class="tw"><table><thead><tr><th>Référence</th><th>Offre</th><th>Montant</th><th>Date</th><th>Statut</th></tr></thead><tbody>${L.map(r=>`<tr><td><b>${esc(r.id)}</b></td><td>${esc(nameOf(r.offre))}, ${r.mois} mois</td><td>${r.montant} ${esc(P.devise)}</td><td>${day(r.t)}</td><td>${r.status==='payée'?'<span class="ok">activée</span>':esc(r.status)}</td></tr>`).join('')}</tbody></table></div>`:'';
+}
+$('#plans').onclick=async e=>{const b=e.target.closest('[data-sub]');if(!b)return;b.disabled=true;
+ try{const id=b.dataset.sub,m=Number($('#m-'+id).value);const r=await post('/api/subscribe',{offre:id,mois:m});const pay=r.paiement||{};
+  $('#payres').innerHTML=`<div class="card"><h3>Demande enregistrée : ${esc(r.id)}</h3><p>Montant à payer : <b>${r.montant} ${esc(r.devise)}</b> pour l'offre ${esc(nameOf(r.offre))} (${r.mois} mois).</p>
+   <div class="pay">${esc(pay.instructions||'')}\n\n${esc(pay.virement||'')}\n${esc(pay.cash||'')}\n${esc(pay.contact||'')}</div>
+   <p class="note">Indiquez la référence <b>${esc(r.id)}</b> avec votre paiement. Votre offre sera activée dès réception.</p></div>`;
+  $('#payres').scrollIntoView({behavior:'smooth'});myReq()}
+ catch(err){$('#payres').innerHTML=`<p class="err">${esc(err.message)}</p>`}b.disabled=false};
+$('#pwf').onsubmit=async e=>{e.preventDefault();try{await post('/api/password',{old:$('#old').value,password:$('#npw').value});$('#pwst').textContent='Mot de passe modifié.';$('#old').value=$('#npw').value=''}catch(err){$('#pwst').textContent=err.message}};
+$('#logout').onclick=async e=>{e.preventDefault();await post('/api/logout');location.href='/login.html'};
+
+// ----- Administration -----
+let A;
+async function admin(){
+ A=await (await fetch('/api/admin/overview')).json();
+ $('#aistate').textContent=A.ai?`Correction par IA activée (modèle ${A.model}).`:'Correction par IA désactivée (aucune clé API) : l\'autocorrection sans IA est utilisée pour tous les comptes.';
+ const pend=A.requests.filter(r=>r.status==='en attente');
+ $('#reqs').innerHTML=A.requests.length?`<table><thead><tr><th>Réf.</th><th>Client</th><th>Offre</th><th>Montant</th><th>Date</th><th>Statut</th><th></th></tr></thead><tbody>${A.requests.map(r=>`<tr><td><b>${esc(r.id)}</b></td><td>${esc(r.name)}<br><span class="note">${esc(r.email)}</span></td><td>${esc(nameOf(r.offre))}, ${r.mois} mois</td><td>${r.montant} ${esc(P.devise)}</td><td>${day(r.t)}</td><td>${esc(r.status)}</td><td>${r.status==='en attente'?`<button class="btn sm" data-pay="${esc(r.id)}">Paiement reçu : activer</button> <button class="btn sm ghost" data-cancel="${esc(r.id)}">Annuler</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="note">Aucune demande pour le moment.</p>';
+ if(pend.length)$('#aistate').textContent+=` ${pend.length} demande(s) en attente.`;
+ users();
+}
+function users(){
+ const q=($('#q').value||'').toLowerCase();
+ const L=A.users.filter(u=>!q||u.email.includes(q)||u.name.toLowerCase().includes(q));
+ $('#users').innerHTML=`<table><thead><tr><th>Compte</th><th>Offre</th><th>Ce mois</th><th>Modifier l'offre</th><th></th></tr></thead><tbody>${L.map(u=>`<tr><td>${esc(u.name)} ${u.role==='admin'?'<span class="tag">admin</span>':''}<br><span class="note">${esc(u.email)}</span></td><td>${esc(u.planName)}${u.until?'<br><span class="note">jusqu\'au '+day(u.until)+'</span>':''}</td><td>${u.usage.exams} examen(s)${u.usage.ai?', '+u.usage.ai+' IA':''}</td>
+  <td><div class="row"><select data-o="${u.id}">${P.offres.map(o=>`<option value="${o.id}" ${o.id===u.plan?'selected':''}>${esc(o.nom)}</option>`).join('')}</select><select data-m="${u.id}">${[1,3,6,12].map(m=>`<option value="${m}">${m} mois</option>`).join('')}</select><button class="btn sm" data-act="${u.id}">Appliquer</button></div></td>
+  <td><button class="btn sm ghost" data-reset="${u.id}">Nouveau mot de passe</button></td></tr>`).join('')}</tbody></table>`;
+}
+$('#q').oninput=users;
+$('#admin').onclick=async e=>{const t=e.target;
+ try{
+  if(t.dataset.pay){const r=A.requests.find(x=>x.id===t.dataset.pay);await post('/api/admin/activate',{uid:r.uid,offre:r.offre,mois:r.mois,request:r.id});await admin();load()}
+  if(t.dataset.cancel){await post('/api/admin/request',{id:t.dataset.cancel,status:'annulée'});await admin()}
+  if(t.dataset.act){const id=t.dataset.act;await post('/api/admin/activate',{uid:id,offre:$(`[data-o="${id}"]`).value,mois:Number($(`[data-m="${id}"]`).value)});await admin()}
+  if(t.dataset.reset){const u=A.users.find(x=>x.id===t.dataset.reset);if(!confirm('Créer un nouveau mot de passe pour '+u.email+' ?'))return;const r=await post('/api/admin/reset',{uid:u.id});t.outerHTML=`<span>Nouveau mot de passe : <b>${esc(r.temp)}</b><br><span class="note">Communiquez-le au client ; il pourra le changer dans son compte.</span></span>`}
+ }catch(err){alert(err.message)}};
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+{
+  "devise": "MAD",
+  "promo": { "titre": "Offre de lancement", "texte": "Prix réduits pour les premiers inscrits", "jusqu_au": "2027-02-28" },
+  "paiement": {
+    "instructions": "Payez par virement bancaire, CashPlus ou Wafacash en indiquant votre référence de demande. Votre offre est activée dès réception du paiement (sous 24 h).",
+    "virement": "Banque : À COMPLÉTER — RIB : À COMPLÉTER — Titulaire : À COMPLÉTER",
+    "cash": "CashPlus / Wafacash au nom de : À COMPLÉTER",
+    "contact": "WhatsApp : À COMPLÉTER"
+  },
+  "offres": [
+    {
+      "id": "gratuit", "nom": "Découverte", "prix": 0, "promo": 0,
+      "accroche": "Pour tester la plateforme",
+      "examens": ["mini", "civ", "irnco", "irnce"],
+      "examens_par_mois": 3, "pdf": false, "ia_par_mois": 0,
+      "avantages": ["Tous les cours et fiches de méthode", "Entraînement libre par niveau", "Mini-test de positionnement", "3 examens blancs par mois (civique, compréhension orale et écrite IRN)"]
+    },
+    {
+      "id": "standard", "nom": "Standard", "prix": 149, "promo": 99,
+      "accroche": "Pour préparer sérieusement le TCF",
+      "examens": "*", "examens_par_mois": null, "pdf": true, "ia_par_mois": 0,
+      "avantages": ["Tout le contenu Découverte", "Examens blancs illimités : TCF IRN, tout public, Canada, examen civique", "Autocorrection de l'écrit et de l'oral avec modèles de réponses B2", "Rapport PDF détaillé après chaque examen", "Historique et suivi de progression sur tous vos appareils"]
+    },
+    {
+      "id": "premium", "nom": "Premium", "prix": 249, "promo": 179,
+      "accroche": "Avec correction personnalisée",
+      "examens": "*", "examens_par_mois": null, "pdf": true, "ia_par_mois": 40,
+      "avantages": ["Tout le contenu Standard", "Correction détaillée de l'écrit et de l'oral par IA (40 par mois, si activée)", "Bilan PDF de progression", "Support prioritaire par WhatsApp"]
+    }
+  ]
+}

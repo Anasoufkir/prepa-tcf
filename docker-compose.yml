@@ -2,8 +2,12 @@ services:
   prepa-tcf:
     build: .
     image: prepa-tcf:latest
+    container_name: prepa-tcf
     ports:
-      - "8080:8080"
+      - "${HOST_PORT:-2443}:8080"
     env_file:
       - .env
+    volumes:
+      - ./data:/data          # comptes, abonnements, historiques, offres (plans.json)
+      - ./certs:/certs:ro     # certificats HTTPS (optionnel)
     restart: unless-stopped

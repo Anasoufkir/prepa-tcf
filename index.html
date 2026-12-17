@@ -116,6 +116,7 @@ footer{border-top:1px solid var(--line);padding:24px 0;font-size:14px;color:var(
 .scroll{overflow-x:auto}
 @media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr);padding:28px 0 34px}.side{grid-template-columns:minmax(0,1fr)}.bars .r{grid-template-columns:100px minmax(0,1fr) 60px}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer}.chk input{width:20px;height:20px;margin-top:2px;flex:none}details{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:8px 0}details summary{cursor:pointer;font-weight:600}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -137,6 +138,8 @@ footer{border-top:1px solid var(--line);padding:24px 0;font-size:14px;color:var(
 <script src="data-co2.js"></script>
 <script src="data-civ2.js"></script>
 <script src="data-ms2.js"></script>
+<script src="data-modeles.js"></script>
+<script src="autoeval.js"></script>
 <script src="pdf.js"></script>
 <script src="app.js"></script>
 </body>

@@ -1,6 +1,7 @@
 // Remplace, hors de claude.ai, les capacités de la page par des équivalents locaux :
-// sample -> serveur /api/sample (API Claude), dictation -> reconnaissance vocale du navigateur,
-// downloads -> téléchargement classique, tts -> voix du navigateur (gérée par app.js).
+// sample -> serveur /api/sample (API Claude, optionnelle), dictation -> reconnaissance vocale du navigateur,
+// downloads -> téléchargement classique, db/user -> historique par compte sur le serveur,
+// tts -> voix du navigateur (gérée par app.js).
 (() => {
   if (window.claude) return;
   const health = fetch("/api/health").then((r) => r.json()).catch(() => ({ ai: false }));
@@ -55,12 +56,27 @@
       setTimeout(() => URL.revokeObjectURL(url), 5000);
     },
   };
+  // Historique des résultats, enregistré sur le serveur pour chaque compte.
+  const historyDB = {
+    collection: () => ({
+      get: async () => {
+        const r = await fetch("/api/history");
+        const list = r.ok ? await r.json() : [];
+        return { docs: list.map((v) => ({ data: () => v })) };
+      },
+    }),
+    doc: (p) => ({
+      set: (rec) => fetch("/api/history/" + encodeURIComponent(p.split("/").pop()), { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(rec) }),
+    }),
+  };
   window.claude = {
     use: async (name) => {
       if (name === "sample") return (await health).ai ? sample : null;
       if (name === "dictation") return dictation();
       if (name === "downloads") return downloads;
-      return null; // tts, db, user : la page utilise ses solutions de repli
+      if (name === "user") { const id = (document.cookie.match(/(?:^|;\s*)tcf_uid=([^;]+)/) || [])[1]; return id ? { id: async () => id } : null; }
+      if (name === "db") return historyDB;
+      return null; // tts : la page utilise la voix du navigateur
     },
   };
 })();

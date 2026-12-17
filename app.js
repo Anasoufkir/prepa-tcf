@@ -77,16 +77,19 @@ const GRID=`Grille officielle TCF (expression) : note globale sur 20 (0 = A1 non
 function aiHTML(r){
   if(!r||typeof r!=='object')return '<p class="err">Réponse inattendue.</p>';
   const n=Number(r.note);
-  let h=`<div class="res"><div><span>Note estimée</span><b>${isFinite(n)?esc(n):'?'} / 20</b>${isFinite(n)?esc(cecrl20(n))+(GOAL==='ca'?' · NCLC '+esc(nclc('p',n)):''):''}</div></div>`;
+  let h=(r.methode==='auto'?'<p class="note"><b>Autocorrection sans IA</b> : note estimée par analyse automatique (longueur, consigne, connecteurs, structures, lexique, erreurs fréquentes). Comparez avec les modèles et complétez la grille ci-dessous.</p>':'')+`<div class="res"><div><span>Note estimée</span><b>${isFinite(n)?esc(n):'?'} / 20</b>${isFinite(n)?esc(cecrl20(n))+(GOAL==='ca'?' · NCLC '+esc(nclc('p',n)):''):''}</div></div>`;
   if(Array.isArray(r.criteres))h+='<h4>Critères</h4><table class="stack"><thead><tr><th>Critère</th><th>Note</th><th>Commentaire</th></tr></thead><tbody>'+r.criteres.map(c=>`<tr><td>${esc(c.nom)}</td><td>${esc(c.note)}</td><td>${esc(c.commentaire)}</td></tr>`).join('')+'</tbody></table>';
   if(Array.isArray(r.erreurs)&&r.erreurs.length)h+='<h4>Erreurs à corriger</h4><table class="stack"><thead><tr><th>Vous avez écrit</th><th>Correction</th><th>Pourquoi</th></tr></thead><tbody>'+r.erreurs.map(c=>`<tr><td class="err">${esc(c.extrait)}</td><td><b>${esc(c.correction)}</b></td><td>${esc(c.explication)}</td></tr>`).join('')+'</tbody></table>';
   if(Array.isArray(r.points_forts)&&r.points_forts.length)h+='<h4>Points forts</h4><ul>'+r.points_forts.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>';
   if(Array.isArray(r.conseils)&&r.conseils.length)h+='<h4>Pour progresser</h4><ul>'+r.conseils.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>';
-  if(r.version_amelioree)h+=`<h4>Version améliorée</h4><div class="doc">${esc(r.version_amelioree)}</div>`;
+  if(r.methode==='auto'){if(Array.isArray(r.modeles)&&r.modeles.length)h+='<h4>Modèles de réponses</h4>'+r.modeles.map(m=>`<details><summary>${esc(m.label)}</summary><div class="doc">${esc(m.text)}</div></details>`).join('');}
+  else if(r.version_amelioree)h+=`<h4>Version améliorée</h4><div class="doc">${esc(r.version_amelioree)}</div>`;
+  if(Array.isArray(r.grille)&&r.grille.length)h+='<h4>Grille d\'autoévaluation</h4><p class="note">Cochez honnêtement : chaque case non cochée est un point à travailler.</p>'+r.grille.map((g,i)=>`<label class="chk"><input type="checkbox"> ${esc(g)}</label>`).join('');
   return h;
 }
 const SCHEMA=`Réponds uniquement en JSON : {"note": nombre entier 0-20, "criteres":[{"nom":"...","note":"x/5","commentaire":"..."}], "erreurs":[{"extrait":"...","correction":"...","explication":"..."}] (au maximum 10, les plus importantes), "points_forts":["..."], "conseils":["..."] (3 à 5 conseils concrets), "version_amelioree":"..."}. Écris tous les commentaires en français simple.`;
 async function correctEE(tasks,ver){
+  if(!C.sample&&window.AUTOEVAL)return AUTOEVAL.ee(tasks,ver);
   const p=`Tu es correcteur certifié du TCF (France Éducation International). Évalue cette épreuve d'expression écrite. ${GRID}
 ${ver==='irn'?"Version TCF IRN (France : intégration, résidence, nationalité ; niveaux attestés jusqu'à B2) : exercice 1 décrire = 30 à 60 mots, exercice 2 raconter = 40 à 90 mots, exercice 3 donner son avis = 40 à 90 mots. Indique dans un critère si le niveau B2 exigé pour la naturalisation est atteint.":"Consignes de longueur : tâche 1 = 60 à 120 mots, tâche 2 = 120 à 150 mots, tâche 3 = 120 à 180 mots (partie 1 synthèse des deux documents 40-60 mots, partie 2 opinion 80-120 mots)."} Hors bornes ou hors sujet : pénalise fortement.
 ${tasks.map((t,i)=>`--- ${t.label} ---\nConsigne : ${t.consigne}\nNombre de mots : ${words(t.text)}\nTexte du candidat :\n"""${t.text||'(vide)'}"""`).join('\n\n')}
@@ -94,6 +97,7 @@ ${SCHEMA} La "version_amelioree" porte sur ${tasks.length>1?'la tâche la plus f
   return ask(p);
 }
 async function correctEO(parts,ver){
+  if(!C.sample&&window.AUTOEVAL)return AUTOEVAL.eo(parts,ver);
   const p=`Tu es examinateur certifié du TCF. Évalue cette épreuve d'expression orale${ver==='irn'?" du TCF IRN (France ; niveaux attestés jusqu'à B2 ; exercices sans préparation : entretien 3 min, obtenir des informations 3 min 30, point de vue 3 min 30). Indique dans un critère si le niveau B2 exigé pour la naturalisation est atteint":''} à partir de la transcription automatique de la parole du candidat (ignore la ponctuation et les petites erreurs de transcription, mais tiens compte du vocabulaire, de la grammaire, de la structure et de la quantité de discours). ${GRID}
 ${parts.map(t=>`--- ${t.label} ---\nConsigne : ${t.consigne}\nTranscription :\n"""${t.text||'(rien)'}"""`).join('\n\n')}
 ${SCHEMA} La "version_amelioree" est une réponse modèle de niveau B2-C1 pour la partie la plus faible.`;
@@ -134,7 +138,7 @@ function accueil(){
   M().innerHTML=`
 <div class="band"><div class="wrap hero">
  <div><h1>Préparez le TCF comme le jour de l'examen</h1>
- <p class="lead">Pour la France d'abord : TCF IRN (titre de séjour, carte de résident, naturalisation), TCF tout public et examen civique. Le TCF Canada et Québec est aussi disponible. Examens blancs chronométrés, cours, correction de l'écrit et de l'oral par Claude, suivi de votre niveau.</p>
+ <p class="lead">Pour la France d'abord : TCF IRN (titre de séjour, carte de résident, naturalisation), TCF tout public et examen civique. Le TCF Canada et Québec est aussi disponible. Examens blancs chronométrés, cours, correction de l'écrit et de l'oral avec modèles de réponses, rapport PDF et suivi de votre niveau.</p>
  <label style="display:block;margin-top:16px;font-weight:600">Mon objectif <select id="goal" style="margin-left:8px">${Object.entries(GOALS).map(([k,g])=>`<option value="${k}" ${k===GOAL?'selected':''}>${g.n} (${g.l})</option>`).join('')}</select></label>
  <div class="row" style="margin-top:18px"><a class="btn" href="#simulation">Passer un examen blanc</a><a class="btn ghost" href="#cours">Commencer par les cours</a></div>
  <div class="kpis">
@@ -156,7 +160,7 @@ function accueil(){
  <p>Niveaux exigés depuis le 1<sup>er</sup> janvier 2026 : <b>A2</b> pour une première carte de séjour pluriannuelle, <b>B1</b> pour la carte de résident, <b>B2</b> pour la naturalisation, dans <b>chacune</b> des quatre épreuves (pas de moyenne). Un <b>examen civique</b> de 40 questions est aussi demandé. L'attestation TCF IRN est valable 2 ans.</p>
  <p>Le TCF tout public remplace l'écrit et l'oral obligatoires par une épreuve de <b>structures de la langue</b> (18 questions, 15 min) ; CO et CE y comptent 29 questions. Les questions vont du niveau A1 au C2, de plus en plus difficiles : les dernières rapportent le plus.</p>
  <div class="grid" style="margin-top:22px">
-  ${[['Examens blancs','Simulation complète ou épreuve par épreuve, chronomètre et écoute unique.','#simulation','Simuler'],['Entraînement libre','Questions par niveau avec correction expliquée, réécoute illimitée et nouvelles séries générées par Claude.','#entrainement','S\'entraîner'],['Cours','Méthode de chaque épreuve, grammaire testée au TCF, connecteurs, vocabulaire et plan sur 8 semaines.','#cours','Apprendre'],['Mes progrès','Historique, score par épreuve, niveau CECRL et NCLC estimé.','#progres','Voir']].map(c=>`<div class="card"><h3>${c[0]}</h3><p>${c[1]}</p><a class="btn ghost" href="${c[2]}">${c[3]}</a></div>`).join('')}
+  ${[['Examens blancs','Simulation complète ou épreuve par épreuve, chronomètre et écoute unique.','#simulation','Simuler'],['Entraînement libre','Questions par niveau avec correction expliquée, réécoute illimitée, écrit et oral corrigés avec modèles de réponses.','#entrainement','S\'entraîner'],['Cours','Méthode de chaque épreuve, grammaire testée au TCF, connecteurs, vocabulaire et plan sur 8 semaines.','#cours','Apprendre'],['Mes progrès','Historique, score par épreuve, niveau CECRL et NCLC estimé.','#progres','Voir']].map(c=>`<div class="card"><h3>${c[0]}</h3><p>${c[1]}</p><a class="btn ghost" href="${c[2]}">${c[3]}</a></div>`).join('')}
  </div>
 </div></section>`;
   $('#goal').onchange=e=>{GOAL=e.target.value;try{localStorage.setItem('tcf.goal',GOAL)}catch(x){}};
@@ -172,13 +176,12 @@ const PLANS={
  civ:{fr:1,n:'Examen civique',d:'40 questions · 45 minutes · réussite à 32/40. Obligatoire depuis 2026 pour la carte pluriannuelle, la carte de résident et la naturalisation.',secs:[['civ',40,45]]},
  irnco:{fr:1,n:'TCF IRN – compréhension orale',d:'25 questions · 20 minutes',ver:'irn',secs:[['co',25,20]]},
  irnce:{fr:1,n:'TCF IRN – compréhension écrite',d:'25 questions · 35 minutes',ver:'irn',secs:[['ce',25,35]]},
- irnee:{fr:1,n:'TCF IRN – expression écrite',d:'3 exercices · 30 minutes · correction par Claude',ver:'irn',secs:[['ee',0,30]]},
+ irnee:{fr:1,n:'TCF IRN – expression écrite',d:'3 exercices · 30 minutes · correction et modèles de réponses',ver:'irn',secs:[['ee',0,30]]},
  irneo:{fr:1,n:'TCF IRN – expression orale',d:'3 exercices · 10 minutes · dictée vocale',ver:'irn',secs:[['eo',0,10]]},
  canada:{n:'TCF Canada / Québec – examen complet',d:'CO 39 q · CE 39 q · EE 3 tâches · EO 3 tâches',secs:[['co',39,35],['ce',39,60],['ee',0,60],['eo',0,12]]},
- tp:{n:'TCF tout public – épreuves obligatoires',d:'CO 29 q · Structures 18 q · CE 29 q (1 h 25)',secs:[['co',29,25],['ms',18,15],['ce',29,45]]},
  co:{n:'TCF Canada – compréhension orale',d:'39 questions · 35 minutes',secs:[['co',39,35]]},
  ce:{n:'TCF Canada – compréhension écrite',d:'39 questions · 60 minutes',secs:[['ce',39,60]]},
- ee:{n:'TCF Canada – expression écrite',d:'3 tâches · 60 minutes · correction par Claude',secs:[['ee',0,60]]},
+ ee:{n:'TCF Canada – expression écrite',d:'3 tâches · 60 minutes · correction et modèles de réponses',secs:[['ee',0,60]]},
  eo:{n:'TCF Canada – expression orale',d:'3 tâches · 12 minutes · dictée vocale',secs:[['eo',0,12]]},
  mini:{fr:1,n:'Mini-test de positionnement',d:'CO 10 q · CE 10 q · 20 minutes',secs:[['co',10,8],['ce',10,12]]}
 };
@@ -190,7 +193,8 @@ function simulation(){
 </div></section>`;
   M().onclick=e=>{const b=e.target.closest('[data-start]');if(b)startExam(b.dataset.start)};
 }
-function startExam(k){
+function startExam(k,ok){
+  if(window.TCFGate&&!ok){TCFGate.start(k).then(y=>{if(y)startExam(k,1)});return}
   const p=PLANS[k];
   const ver=p.ver||'tcf';
   EX={k,ver,name:p.n,secs:p.secs.map(([kind,n,min])=>({kind,min,ver,items:n?pick(kind,n,ver==='irn'):null,ans:{},played:{},qi:0,ee:kind==='ee'?shuffle(ver==='irn'?window.EE_IRN:window.EE)[0]:null,txt:{},eo:kind==='eo'?{t1:shuffle(window.EO.t1).slice(0,4),t2:shuffle(window.EO.t2)[0],t3:shuffle(window.EO.t3)[0],step:0,txt:{},chat:[]}:null})),si:0,done:false,res:{}};
@@ -256,8 +260,7 @@ async function finishExam(){
   if(r.ee){const sec=r.ee.sec;jobs.push(['ee',sec])}
   if(r.eo){const sec=r.eo.sec;jobs.push(['eo',sec])}
   if(!jobs.length){ready();return}
-  if(!C.sample){prod.innerHTML='<div class="aibox"><p>La correction automatique de l\'écrit et de l\'oral n\'est pas disponible dans cette vue. Vos textes restent consultables dans l\'entraînement. Les scores QCM sont enregistrés.</p></div>';ready();return}
-  prod.innerHTML=jobs.map(([k])=>`<div class="aibox" id="ai-${k}"><h3>${NAMES[k]}</h3><p>Correction par Claude en cours…</p></div>`).join('');
+  prod.innerHTML=jobs.map(([k])=>`<div class="aibox" id="ai-${k}"><h3>${NAMES[k]}</h3><p>${C.sample?'Correction par Claude en cours…':'Autocorrection en cours…'}</p></div>`).join('');
   for(const [k,sec] of jobs){
     try{const res=k==='ee'?await correctEE(eeTasks(sec),sec.ver):await correctEO(eoParts(sec),sec.ver);X.ai[k]=res;const n=Math.round(Number(res.note));if(isFinite(n))s[k]=n;$('#ai-'+k).innerHTML=`<h3>${NAMES[k]}</h3>`+aiHTML(res)}
     catch(e){$('#ai-'+k).innerHTML=`<h3>${NAMES[k]}</h3><p class="err">Correction impossible : ${esc(e.message||e.code||'erreur')}.</p>`}
@@ -295,12 +298,14 @@ function examData(X){
     verdict:scores.some(x=>x.ok!=null)?(fails.length?`Objectif pas encore atteint en : ${fails.join(', ')}.`:'Objectif atteint dans toutes les épreuves évaluées.'):'',verdictOk:!fails.length};
 }
 async function examPDF(X){
+  if(window.TCFGate&&!TCFGate.can('pdf'))return TCFGate.upsell('pdf');
   const st=$('#pdfst'),b=$('#pdfbtn');b.disabled=true;st.textContent='Création du PDF…';
   try{await loadPDFLib();const doc=TCFPDF.exam(examData(X));await savePDF(doc,`rapport-tcf-${X.k}-${fileDate()}.pdf`,st)}
   catch(e){st.textContent='Impossible de créer le PDF : '+(e.message||e.code||'erreur')}
   b.disabled=false;
 }
 async function progressPDF(){
+  if(window.TCFGate&&!TCFGate.can('pdf'))return TCFGate.upsell('pdf');
   const st=$('#ppst');st.textContent='Création du PDF…';
   try{await loadPDFLib();const G=GOALS[GOAL],ca=GOAL==='ca';
     const rows=['co','ce','ms','ee','eo'].map(k=>{const v=lastOf(k);if(v==null)return{label:NAMES[k],value:'pas encore de résultat'};const lv=lvOf(k,v);return{label:NAMES[k],value:`${v}${k==='ee'||k==='eo'?'/20':'/699'} - ${lv}`+(ca&&k!=='ms'?` - NCLC ${nclc(k==='ee'||k==='eo'?'p':k,v)}`:''),ok:k==='ms'?undefined:lvIdx(lv)>=lvIdx(G.l)}});
@@ -313,7 +318,7 @@ async function progressPDF(){
 }
 
 // ===================== EXPRESSION ÉCRITE =====================
-function eeTasks(s){const e=s.ee;if(s.ver==='irn')return [1,2,3].map(i=>({label:'Exercice '+i,consigne:e['t'+i],text:s.txt[i]||''}));return [{label:'Tâche 1',consigne:e.t1,text:s.txt[1]||''},{label:'Tâche 2',consigne:e.t2,text:s.txt[2]||''},{label:'Tâche 3',consigne:`Thème : ${e.t3.theme}. ${e.t3.d1} ${e.t3.d2} Partie 1 : présentez les deux points de vue (40-60 mots). Partie 2 : donnez votre opinion argumentée (80-120 mots).`,text:s.txt[3]||''}]}
+function eeTasks(s){const e=s.ee,m=e.m||{};if(s.ver==='irn')return [1,2,3].map(i=>({label:'Exercice '+i,consigne:e['t'+i],text:s.txt[i]||'',model:m['t'+i]}));return [{label:'Tâche 1',consigne:e.t1,text:s.txt[1]||'',model:m.t1},{label:'Tâche 2',consigne:e.t2,text:s.txt[2]||'',model:m.t2},{label:'Tâche 3',model:m.t3,consigne:`Thème : ${e.t3.theme}. ${e.t3.d1} ${e.t3.d2} Partie 1 : présentez les deux points de vue (40-60 mots). Partie 2 : donnez votre opinion argumentée (80-120 mots).`,text:s.txt[3]||''}]}
 const LIM={1:[60,120],2:[120,150],3:[120,180]},LIMI={1:[30,60],2:[40,90],3:[40,90]};
 function drawEE(s,exam,only){
   const e=s.ee,ts=only?[only]:[1,2,3];
@@ -321,7 +326,7 @@ function drawEE(s,exam,only){
   const cons=irn?{1:e.t1,2:e.t2,3:e.t3}:{1:e.t1,2:e.t2,3:`<b>${esc(e.t3.theme)}</b><div class="doc">${esc(e.t3.d1)}</div><div class="doc">${esc(e.t3.d2)}</div>Rédigez un article en deux parties : <b>1)</b> présentez les deux points de vue avec vos mots (40 à 60 mots) ; <b>2)</b> donnez votre opinion argumentée (80 à 120 mots). Total : 120 à 180 mots.`};
   M().innerHTML=(exam?exbar(s):'')+`<div class="wrap qwrap">${exam?(irn?'<p>TCF IRN : 3 exercices en 30 minutes. Conseil : 7 min pour l\'exercice 1, 10 min pour chacun des deux autres, 3 min de relecture. Respectez le nombre de mots.</p>':'<p>Répondez aux 3 tâches. Conseil : 10 min pour la tâche 1, 20 min pour la tâche 2, 25 min pour la tâche 3, 5 min de relecture.</p>'):''}
   ${ts.map(i=>`<h3>${T} ${i}</h3><p>${i===3&&!irn?cons[3]:esc(cons[i])}</p><textarea id="ee${i}" data-t="${i}" spellcheck="false" placeholder="Écrivez ici…">${esc(s.txt[i]||'')}</textarea><div class="wc" id="wc${i}"></div>`).join('')}
-  <div class="row" style="margin-top:18px">${exam?'<button class="btn" id="end">Terminer et faire corriger</button>':`<button class="btn" id="corrige" data-need-ai ${C.sample?'':'hidden'}>Faire corriger par Claude</button><span data-no-ai class="note" ${C.sample?'hidden':''}>Correction par Claude indisponible ici : comparez avec la méthode dans les cours.</span>`}</div>
+  <div class="row" style="margin-top:18px">${exam?'<button class="btn" id="end">Terminer et faire corriger</button>':`<button class="btn" id="corrige">${C.sample?'Faire corriger par Claude':'Corriger mon texte'}</button>`}</div>
   <div id="eeres"></div></div>`;
   const upd=i=>{const n=words(s.txt[i]||''),[a,b]=(s.ver==='irn'?LIMI:LIM)[i],w=$('#wc'+i);w.textContent=`${n} mots (attendu : ${a} à ${b})`;w.className='wc '+(n===0?'':n<a||n>b?'bad':'ok')};
   ts.forEach(upd);
@@ -337,7 +342,7 @@ function drawEE(s,exam,only){
 }
 
 // ===================== EXPRESSION ORALE =====================
-function eoParts(s){const o=s.eo;return [{label:'Tâche 1 – entretien dirigé',consigne:o.t1.join(' / '),text:o.txt[1]||''},{label:'Tâche 2 – interaction (questions posées par le candidat)',consigne:o.t2.s,text:o.chat.filter(m=>m.r==='me').map(m=>m.t).join('\n')||o.txt[2]||''},{label:'Tâche 3 – point de vue',consigne:o.t3,text:o.txt[3]||''}]}
+function eoParts(s){const o=s.eo,MO=window.MOD_EO||{t1:{},t3:{}};return [{idx:1,label:'Tâche 1 – entretien dirigé',consigne:o.t1.join(' / '),text:o.txt[1]||'',model:o.t1.map(q=>MO.t1[q]?q+'\n'+MO.t1[q]:'').filter(Boolean).join('\n\n')},{idx:2,label:'Tâche 2 – interaction (questions posées par le candidat)',consigne:o.t2.s,text:o.chat.filter(m=>m.r==='me').map(m=>m.t).join('\n')||o.txt[2]||'',model:o.t2.m},{idx:3,label:'Tâche 3 – point de vue',consigne:o.t3,text:o.txt[3]||'',model:MO.t3[o.t3]}]}
 const EOSTEPS_IRN=[{t:1,lab:'Exercice 1 · Entretien dirigé',sec:180,prep:0},{t:2,lab:'Exercice 2 · Obtenir des informations',sec:210,prep:0},{t:3,lab:'Exercice 3 · Donner son point de vue',sec:210,prep:0}];
 const EOSTEPS_TCF=[{t:1,lab:'Tâche 1 · Entretien dirigé',sec:120,prep:0},{t:2,lab:'Tâche 2 · Préparation',sec:120,prep:1},{t:2,lab:'Tâche 2 · Interaction',sec:210,prep:0},{t:3,lab:'Tâche 3 · Point de vue',sec:270,prep:0}];
 let dictOn=null,dictOffs=[];
@@ -351,12 +356,12 @@ function drawEO(s,exam,only){
   if(st.t===2&&!st.prep){body=`<div class="chat" id="chat">${o.chat.map(m=>`<p class="${m.r==='me'?'me':'ai'}">${esc(m.t)}</p>`).join('')||'<p class="ai">Bonjour, je vous écoute.</p>'}</div>
    <textarea id="eoin" data-k="2" style="min-height:90px" placeholder="Votre question (dictée ou clavier)…"></textarea>
    <div class="row" style="margin-top:8px"><button class="btn" id="mic" data-need-mic ${C.dict?'':'hidden'}>🎙 Parler</button><button class="btn ghost" id="send">Envoyer la question</button></div>
-   <p class="note" data-no-ai ${C.sample?'hidden':''}>Sans Claude, l'interlocuteur ne répond pas : écrivez quand même vos questions, elles seront relues par la grille.</p>`}
+   `}
   else if(st.prep){body=`<textarea id="prepnotes" data-k="p" style="min-height:120px" placeholder="Vos mots-clés : horaires ? prix ? conditions ?…">${esc(o.txt.p||'')}</textarea>`}
   else{body=`<textarea id="eoin" data-k="${st.t}" placeholder="Votre réponse transcrite apparaît ici (vous pouvez aussi taper)…">${esc(o.txt[st.t]||'')}</textarea>
    <div class="row" style="margin-top:8px"><button class="btn" id="mic" data-need-mic ${C.dict?'':'hidden'}>🎙 Parler</button><button class="btn ghost" id="say">Écouter la question</button></div><p class="note" id="partial"></p>`}
   M().innerHTML=(exam?exbar(s):'')+`<div class="wrap qwrap">${stepTimer}<div style="margin:10px 0">${cons}</div>${body}
-  <div class="row" style="margin-top:18px">${o.step<EOSTEPS.length-1&&!only?'<button class="btn" id="nextstep">Étape suivante</button>':''}${exam?(o.step===EOSTEPS.length-1?'<button class="btn" id="end">Terminer l\'oral</button>':''):`<button class="btn" id="corrige" data-need-ai ${C.sample?'':'hidden'}>Faire évaluer par Claude</button>`}</div><div id="eores"></div></div>`;
+  <div class="row" style="margin-top:18px">${o.step<EOSTEPS.length-1&&!only?'<button class="btn" id="nextstep">Étape suivante</button>':''}${exam?(o.step===EOSTEPS.length-1?'<button class="btn" id="end">Terminer l\'oral</button>':''):`<button class="btn" id="corrige">${C.sample?'Faire évaluer par Claude':'Évaluer ma prestation'}</button>`}</div><div id="eores"></div></div>`;
   // minuteur d'étape
   clearInterval(s.stepTimer);let left=st.sec;s.stepTimer=setInterval(()=>{left--;const e=$('#stt');if(!e){clearInterval(s.stepTimer);return}e.textContent=fmt(left);if(left<=0){clearInterval(s.stepTimer);e.textContent='Temps écoulé';if(exam&&o.step<EOSTEPS.length-1){stopDict();o.step++;drawEO(s,exam)}}},1000);
   M().oninput=ev=>{const k=ev.target.dataset.k;if(k&&k!=='2')o.txt[k]=ev.target.value;if(k==='2')o.cur=ev.target.value};
@@ -368,6 +373,7 @@ function drawEO(s,exam,only){
     if(t.closest('#say')){const txt=st.t===1?o.t1.join(' … '):o.t3;C.tts?C.tts.speak(txt,{language:'fr'}).catch(()=>{}):playScript([['A',txt]]);return}
     if(t.closest('#mic')){toggleDict($('#eoin'),t.closest('#mic'),v=>{const k=$('#eoin')?.dataset.k;if(k==='2')o.cur=v;else if(k)o.txt[k]=v});return}
     if(t.closest('#send')){stopDict();const v=($('#eoin').value||'').trim();if(!v)return;o.chat.push({r:'me',t:v});$('#eoin').value='';o.cur='';drawChat(o);
+      if(!C.sample&&window.AUTOEVAL){const rep=AUTOEVAL.reply(o.t2.s,v);setTimeout(()=>{o.chat.push({r:'ai',t:rep});drawChat(o);try{const u=new SpeechSynthesisUtterance(rep);u.lang='fr-FR';speechSynthesis.speak(u)}catch(e){}},600)}
       if(C.sample){try{const conv=o.chat.map(m=>(m.r==='me'?'Candidat : ':'Vous : ')+m.t).join('\n');const rep=await ask(`Tu joues le rôle de « ${o.t2.r} » dans un exercice d'interaction du TCF. Situation : ${o.t2.s}. Réponds à la dernière question du candidat en 1 à 3 phrases naturelles, en français courant, avec des informations concrètes et plausibles (prix, horaires…). Ne corrige pas le candidat. Conversation :\n${conv}\nTa réponse (texte seul) :`,false);o.chat.push({r:'ai',t:rep.trim()});drawChat(o);if(C.tts)C.tts.speak(rep,{language:'fr',voice:'rounded'}).catch(()=>{})}catch(e){}}
       return}
     if(t.closest('#corrige')){stopDict();const b=t.closest('#corrige');b.disabled=true;b.textContent='Évaluation en cours…';const parts=eoParts(s).filter((_,i)=>!only||i+1===only);
@@ -501,7 +507,7 @@ function ressources(){
   <tr><td>France Éducation International</td><td>Source officielle, exemples de sujets</td><td>Très peu d'exercices</td></tr>
   <tr><td>RFI Savoirs</td><td>Sujets de CO corrigés</td><td>CO uniquement</td></tr>
   <tr><td>GlobalExam, TCFPASS, PrepMyFuture</td><td>Examens blancs complets, banques importantes, parfois correction IA de l'écrit</td><td>Payants, oral peu évalué</td></tr>
-  <tr><td><b>Prépa TCF (ici)</b></td><td>4 épreuves au format officiel, cours reliés aux tâches, correction de l'écrit et de l'oral par Claude, interlocuteur IA pour la tâche 2, scores CECRL + NCLC</td><td>Banque de départ plus petite (complétée par la génération de questions)</td></tr>
+  <tr><td><b>Prépa TCF (ici)</b></td><td>4 épreuves au format officiel, cours reliés aux tâches, autocorrection de l'écrit et de l'oral avec modèles de réponses B2, interlocuteur simulé pour la tâche 2, scores CECRL + NCLC</td><td>Banque de départ plus petite (complétée par la génération de questions)</td></tr>
   </tbody></table></div>
   <p style="margin-top:16px"><a href="https://claude.ai/artifact/QsS4Bg2wcgf2UwqXwEKLoj" target="_blank" rel="noopener">Lire l'étude complète de l'existant →</a></p>
   </div></section>`;

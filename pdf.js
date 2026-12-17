@@ -24,7 +24,9 @@ function ai(P,r){
   if(Array.isArray(r.erreurs)&&r.erreurs.length){P.h3('Erreurs à corriger');r.erreurs.forEach(e=>P.bullet(`« ${e.extrait} » -> « ${e.correction} » : ${e.explication}`))}
   if(Array.isArray(r.points_forts)&&r.points_forts.length){P.h3('Points forts');r.points_forts.forEach(P.bullet)}
   if(Array.isArray(r.conseils)&&r.conseils.length){P.h3('Pour progresser');r.conseils.forEach(P.bullet)}
-  if(r.version_amelioree){P.h3('Version améliorée');P.text(r.version_amelioree,{indent:3})}
+  if(r.methode==='auto'){P.text('Autocorrection sans IA : note estimée par analyse automatique. Comparez avec les modèles.',{color:[90,95,110]});if(Array.isArray(r.modeles))r.modeles.forEach(m=>{P.h3(m.label);P.text(m.text,{indent:3})})}
+  else if(r.version_amelioree){P.h3('Version améliorée');P.text(r.version_amelioree,{indent:3})}
+  if(Array.isArray(r.grille)&&r.grille.length){P.h3('Grille d\'autoévaluation (à cocher)');r.grille.forEach(g=>P.bullet('[  ] '+g))}
 }
 window.TCFPDF={
  exam(D){
