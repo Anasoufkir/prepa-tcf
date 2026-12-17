@@ -1,0 +1,60 @@
+// Structures de la langue et sujets IRN complémentaires.
+window.MS.push(
+["A1","Vous ___ d'où ?",["êtes","avez","allez","faites"],"« Être de » pour l'origine : vous êtes."],
+["A1","Il y a ___ pain sur la table.",["du","de la","des","le"],"Partitif masculin : du pain."],
+["A1","Je vais ___ boulangerie.",["à la","au","aux","en"],"« à la » devant un nom féminin."],
+["A1","Mes amis ___ à Paris.",["habitent","habite","habitons","habitez"],"Sujet pluriel « ils » → -ent."],
+["A2","Demain, il ___ beau.",["fera","fait","a fait","faisait"],"Futur simple de « faire »."],
+["A2","Je n'ai ___ vu ce film.",["jamais","rien","personne","aucun"],"« ne… jamais » : à aucun moment."],
+["A2","C'est la femme ___ habite à côté.",["qui","que","dont","où"],"Pronom sujet → « qui »."],
+["A2","Elle est ___ grande que sa sœur.",["plus","autant","mieux","tant"],"Comparatif : plus… que."],
+["A2","Nous nous ___ à 7 heures chaque matin.",["levons","lève","levez","lèvent"],"Verbe pronominal, « nous » → levons."],
+["A2","J'ai acheté ___ nouvelle voiture.",["une","un","des","de"],"« voiture » est féminin."],
+["A2","Il est arrivé ___ deux heures.",["il y a","depuis","pendant","dans"],"Action terminée dans le passé → « il y a »."],
+["B1","Je cherche quelqu'un qui ___ parler arabe.",["sache","sait","saura","savait"],"Relative exprimant un souhait / une recherche → subjonctif."],
+["B1","Elle travaille ici ___ trois ans.",["depuis","il y a","pendant","dans"],"Action qui continue → « depuis »."],
+["B1","Je te prête mon livre ___ tu me le rendes demain.",["à condition que","parce que","alors que","depuis que"],"Condition + subjonctif."],
+["B1","Si tu ___ fatigué, repose-toi.",["es","étais","serais","seras"],"Si + présent → impératif."],
+["B1","Les enfants ___ je m'occupe sont très sages.",["dont","que","qui","où"],"« s'occuper de » → dont."],
+["B1","Il faut ___ les documents avant lundi.",["envoyer","envoyé","envoyez","envoie"],"« Il faut » + infinitif."],
+["B1","Je regrette ___ venu.",["d'être","être","à être","pour être"],"« regretter de » + infinitif passé."],
+["B1","Ce sont les clés ___ tu cherchais ?",["que","qui","dont","où"],"COD → que."],
+["B2","Il a réussi ___ ses difficultés.",["malgré","bien que","quoique","même si"],"« malgré » + nom."],
+["B2","À peine ___ arrivé qu'il a dû repartir.",["était-il","il était","il est","fut"],"« À peine » en tête de phrase → inversion."],
+["B2","Je ne crois pas qu'il ___ raison.",["ait","a","aura","avait"],"Opinion à la forme négative → subjonctif."],
+["B2","___ son retard, la réunion a commencé sans lui.",["En raison de","Grâce à","Afin de","Pour que"],"Cause neutre ou négative : en raison de."],
+["B2","Elle parle comme si elle ___ tout.",["savait","sait","sache","saura"],"« comme si » + imparfait."],
+["B2","Les décisions ___ nous avons prises sont définitives.",["que","dont","lesquelles","qui"],"COD → que ; participe accordé « prises »."],
+["B2","Une fois le travail ___, nous partirons.",["terminé","terminer","terminant","termine"],"Proposition participiale au passé."],
+["C1","N'eût été son aide, nous ___ échoué.",["aurions","avions","aurons","serions"],"Irréel du passé (registre soutenu) → conditionnel passé."],
+["C1","Il a agi de manière à ce que tout le monde ___ satisfait.",["soit","est","sera","était"],"But → subjonctif."],
+["C1","Quoi qu'il ___, je ne changerai pas d'avis.",["dise","dit","dira","disait"],"« Quoi que » + subjonctif."],
+["C2","Pour autant que je ___, il n'a jamais été prévenu.",["sache","sais","savais","saurai"],"« Pour autant que » + subjonctif."]
+);
+window.EE_IRN.push(
+{t1:"Vous cherchez un(e) colocataire. Écrivez une annonce pour décrire l'appartement et la personne que vous cherchez. (30 à 60 mots)",
+ t2:"Racontez à un(e) ami(e) votre premier jour en France (ou dans votre ville actuelle). (40 à 90 mots)",
+ t3:"Sur le site de votre quartier, on demande : « Faut-il ouvrir les magasins le dimanche ? » Donnez votre avis. (40 à 90 mots)"},
+{t1:"Votre ami(e) va garder vos enfants. Écrivez-lui un message pour les décrire et expliquer leurs habitudes. (30 à 60 mots)",
+ t2:"Racontez une journée de travail difficile que vous avez vécue et comment vous l'avez gérée. (40 à 90 mots)",
+ t3:"Votre mairie propose d'installer des caméras de surveillance dans les rues. Êtes-vous pour ou contre ? (40 à 90 mots)"},
+{t1:"Décrivez à un(e) collègue la fête traditionnelle la plus importante de votre pays. (30 à 60 mots)",
+ t2:"Racontez comment vous avez trouvé votre logement actuel. (40 à 90 mots)",
+ t3:"Un magazine demande : « Les jeunes devraient-ils quitter le domicile familial dès 18 ans ? » Donnez votre opinion. (40 à 90 mots)"},
+{t1:"Vous avez trouvé un chat dans votre rue. Écrivez une affiche pour le décrire et dire comment vous contacter. (30 à 60 mots)",
+ t2:"Racontez à votre professeur de français une sortie culturelle que vous avez faite (musée, concert, cinéma). (40 à 90 mots)",
+ t3:"Faut-il apprendre à cuisiner à l'école ? Donnez votre avis sur le forum des parents d'élèves. (40 à 90 mots)"},
+{t1:"Vous voulez échanger votre appartement pendant les vacances. Décrivez votre logement et votre ville. (30 à 60 mots)",
+ t2:"Racontez à un(e) ami(e) un problème que vous avez eu dans les transports et comment il s'est terminé. (40 à 90 mots)",
+ t3:"Votre entreprise veut supprimer la cantine et donner des tickets restaurant. Qu'en pensez-vous ? (40 à 90 mots)"},
+{t1:"Un ami arrive dans votre ville. Décrivez-lui le chemin de la gare jusqu'à chez vous et ce qu'il verra. (30 à 60 mots)",
+ t2:"Racontez à votre famille comment s'est passé votre rendez-vous à la préfecture ou à la mairie. (40 à 90 mots)",
+ t3:"Sur un forum, on demande : « Est-il plus facile de se faire des amis en ville ou à la campagne ? » Répondez avec des arguments. (40 à 90 mots)"}
+);
+window.EO.t1.push("Comment avez-vous choisi la ville où vous habitez ?","Que faites-vous le week-end ?","Parlez-moi d'un plat que vous aimez cuisiner.","Quelles démarches avez-vous faites en arrivant en France ?");
+window.EO.t2.push(
+ {s:"Vous voulez prendre des cours de natation pour adulte à la piscine municipale. Renseignez-vous (horaires, niveaux, prix, matériel).",r:"employé de la piscine municipale"},
+ {s:"Vous voulez louer une voiture pour un week-end. Posez des questions à l'agence (prix, assurance, kilométrage, documents).",r:"employé d'une agence de location"},
+ {s:"Vous avez reçu une facture d'électricité très élevée. Vous appelez le fournisseur pour comprendre et trouver une solution.",r:"conseiller du fournisseur d'électricité"},
+ {s:"Vous voulez inscrire votre fils dans un club de football. Interrogez l'entraîneur (âge, entraînements, matchs, prix, équipement).",r:"entraîneur du club de football"});
+window.EO.t3.push("Faut-il interdire la voiture dans les centres-villes ?","Le travail le dimanche devrait-il être autorisé partout ?","Les personnes âgées doivent-elles vivre avec leur famille ?","Faut-il apprendre une deuxième langue dès l'école maternelle ?","Est-il préférable d'acheter ou de louer son logement ?","Les jeux vidéo sont-ils dangereux pour les enfants ?");
