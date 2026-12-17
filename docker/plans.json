@@ -2,8 +2,7 @@
   "devise": "MAD",
   "promo": { "titre": "Offre de lancement", "texte": "Prix réduits pour les premiers inscrits", "jusqu_au": "2027-02-28" },
   "paiement": {
-    "instructions": "Payez par virement bancaire, CashPlus ou Wafacash en indiquant votre référence de demande. Votre offre est activée dès réception du paiement (sous 24 h).",
-    "virement": "Banque : À COMPLÉTER — RIB : À COMPLÉTER — Titulaire : À COMPLÉTER",
+    "instructions": "Payez par CashPlus ou Wafacash en indiquant votre référence de demande, puis envoyez-nous le reçu. Votre offre est activée dès réception du paiement (sous 24 h).",
     "cash": "CashPlus / Wafacash au nom de : À COMPLÉTER",
     "contact": "WhatsApp : À COMPLÉTER"
   },

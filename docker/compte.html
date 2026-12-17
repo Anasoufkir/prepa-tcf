@@ -56,6 +56,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
   <p class="note" id="aistate"></p>
   <h3>Demandes de paiement</h3>
   <div class="tw" id="reqs"></div>
+  <h3 style="margin-top:24px">Adresses bloquées</h3>
+  <div class="tw" id="blocked"></div>
   <h3 style="margin-top:24px">Comptes</h3>
   <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Rechercher un e-mail ou un nom" style="flex:1"></div>
   <div class="tw" id="users"></div>
@@ -96,7 +98,7 @@ async function myReq(){
 $('#plans').onclick=async e=>{const b=e.target.closest('[data-sub]');if(!b)return;b.disabled=true;
  try{const id=b.dataset.sub,m=Number($('#m-'+id).value);const r=await post('/api/subscribe',{offre:id,mois:m});const pay=r.paiement||{};
   $('#payres').innerHTML=`<div class="card"><h3>Demande enregistrée : ${esc(r.id)}</h3><p>Montant à payer : <b>${r.montant} ${esc(r.devise)}</b> pour l'offre ${esc(nameOf(r.offre))} (${r.mois} mois).</p>
-   <div class="pay">${esc(pay.instructions||'')}\n\n${esc(pay.virement||'')}\n${esc(pay.cash||'')}\n${esc(pay.contact||'')}</div>
+   <div class="pay">${esc(pay.instructions||'')}\n\n${esc(pay.cash||'')}\n${esc(pay.contact||'')}</div>
    <p class="note">Indiquez la référence <b>${esc(r.id)}</b> avec votre paiement. Votre offre sera activée dès réception.</p></div>`;
   $('#payres').scrollIntoView({behavior:'smooth'});myReq()}
  catch(err){$('#payres').innerHTML=`<p class="err">${esc(err.message)}</p>`}b.disabled=false};
@@ -111,6 +113,7 @@ async function admin(){
  const pend=A.requests.filter(r=>r.status==='en attente');
  $('#reqs').innerHTML=A.requests.length?`<table><thead><tr><th>Réf.</th><th>Client</th><th>Offre</th><th>Montant</th><th>Date</th><th>Statut</th><th></th></tr></thead><tbody>${A.requests.map(r=>`<tr><td><b>${esc(r.id)}</b></td><td>${esc(r.name)}<br><span class="note">${esc(r.email)}</span></td><td>${esc(nameOf(r.offre))}, ${r.mois} mois</td><td>${r.montant} ${esc(P.devise)}</td><td>${day(r.t)}</td><td>${esc(r.status)}</td><td>${r.status==='en attente'?`<button class="btn sm" data-pay="${esc(r.id)}">Paiement reçu : activer</button> <button class="btn sm ghost" data-cancel="${esc(r.id)}">Annuler</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="note">Aucune demande pour le moment.</p>';
  if(pend.length)$('#aistate').textContent+=` ${pend.length} demande(s) en attente.`;
+ $('#blocked').innerHTML=(A.blocked||[]).length?`<table><thead><tr><th>Adresse IP</th><th>Échecs</th><th>E-mails essayés</th><th>Bloquée jusqu'à</th><th></th></tr></thead><tbody>${A.blocked.map(b=>`<tr><td><b>${esc(b.ip)}</b></td><td>${b.fails}</td><td>${b.emails.map(esc).join('<br>')}</td><td>${b.until===-1?'déblocage manuel':new Date(b.until).toLocaleString('fr-FR')}</td><td><button class="btn sm ghost" data-unblock="${esc(b.ip)}">Débloquer</button></td></tr>`).join('')}</tbody></table>`:`<p class="note">Aucune adresse bloquée. Règle : blocage après ${A.maxFails} échecs de connexion, pendant ${A.blockMinutes?A.blockMinutes+' minutes':'une durée illimitée'}.</p>`;
  users();
 }
 function users(){
@@ -124,6 +127,7 @@ $('#q').oninput=users;
 $('#admin').onclick=async e=>{const t=e.target;
  try{
   if(t.dataset.pay){const r=A.requests.find(x=>x.id===t.dataset.pay);await post('/api/admin/activate',{uid:r.uid,offre:r.offre,mois:r.mois,request:r.id});await admin();load()}
+  if(t.dataset.unblock){await post('/api/admin/unblock',{ip:t.dataset.unblock});await admin()}
   if(t.dataset.cancel){await post('/api/admin/request',{id:t.dataset.cancel,status:'annulée'});await admin()}
   if(t.dataset.act){const id=t.dataset.act;await post('/api/admin/activate',{uid:id,offre:$(`[data-o="${id}"]`).value,mois:Number($(`[data-m="${id}"]`).value)});await admin()}
   if(t.dataset.reset){const u=A.users.find(x=>x.id===t.dataset.reset);if(!confirm('Créer un nouveau mot de passe pour '+u.email+' ?'))return;const r=await post('/api/admin/reset',{uid:u.id});t.outerHTML=`<span>Nouveau mot de passe : <b>${esc(r.temp)}</b><br><span class="note">Communiquez-le au client ; il pourra le changer dans son compte.</span></span>`}

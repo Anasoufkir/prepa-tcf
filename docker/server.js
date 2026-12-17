@@ -56,11 +56,17 @@ async function init() {
     const email = ADMIN_EMAIL.trim().toLowerCase();
     let u = Object.values(db.users).find((x) => x.email === email);
     if (!u) { u = await newUser("Administrateur", email, ADMIN_PASSWORD); console.log("Compte administrateur créé :", email); }
+    else if (!(await checkPw(ADMIN_PASSWORD, u.pw))) { u.pw = await hashPw(ADMIN_PASSWORD); console.log("Mot de passe administrateur mis à jour depuis .env"); }
     u.role = "admin"; u.plan = plans.offres[plans.offres.length - 1].id; u.until = null;
     await save();
   }
   const now = Date.now();
   for (const [t, s] of Object.entries(db.sessions)) if (s.exp < now) delete db.sessions[t];
+  db.blocked ||= {};
+  // UNBLOCK_IPS=1.2.3.4,5.6.7.8 (ou "all") dans .env débloque des adresses au démarrage.
+  const unblock = (process.env.UNBLOCK_IPS || "").split(",").map((x) => x.trim()).filter(Boolean);
+  if (unblock.includes("all")) db.blocked = {}; else unblock.forEach((ip) => delete db.blocked[ip]);
+  await save();
 }
 
 // ---------- Mots de passe et sessions ----------
@@ -124,7 +130,33 @@ function limited(key, max, windowMs) {
   list.push(now); buckets.set(key, list);
   return list.length > max;
 }
-const ipOf = (req) => (req.headers["x-forwarded-for"] || "").split(",")[0].trim() || req.socket.remoteAddress || "?";
+// N'utilise X-Forwarded-For que derrière un proxy de confiance (sinon un attaquant pourrait changer d'adresse à volonté).
+const TRUST_PROXY = process.env.TRUST_PROXY === "1";
+const ipOf = (req) => ((TRUST_PROXY && (req.headers["x-forwarded-for"] || "").split(",")[0].trim()) || req.socket.remoteAddress || "?").replace(/^::ffff:/, "");
+
+// ---------- Blocage des adresses après des échecs de connexion ----------
+const MAX_FAILS = Math.max(1, Number(process.env.LOGIN_MAX_ATTEMPTS || 3));
+const BLOCK_MIN = Math.max(0, Number(process.env.LOGIN_BLOCK_MINUTES || 60)); // 0 = jusqu'au déblocage par l'admin
+const ALLOW = new Set((process.env.ALLOWED_IPS || "").split(",").map((x) => x.trim()).filter(Boolean));
+function blockedUntil(ip) {
+  if (ALLOW.has(ip)) return 0;
+  const b = db.blocked?.[ip];
+  if (!b || !b.until) return 0;
+  if (b.until !== -1 && b.until < Date.now()) { delete db.blocked[ip]; save(); return 0; }
+  return b.until;
+}
+function loginFailed(ip, email) {
+  if (ALLOW.has(ip)) return false;
+  db.blocked ||= {};
+  const b = (db.blocked[ip] ||= { fails: 0, until: 0, emails: [] });
+  if (b.last && Date.now() - b.last > 15 * 60_000 && !b.until) b.fails = 0; // les échecs anciens sont oubliés après 15 min
+  b.fails++; b.last = Date.now();
+  if (email && !b.emails.includes(email)) b.emails = [...b.emails, email].slice(-5);
+  if (b.fails >= MAX_FAILS) { b.until = BLOCK_MIN ? Date.now() + BLOCK_MIN * 60_000 : -1; console.warn(`Adresse bloquée après ${b.fails} échecs de connexion : ${ip}`); }
+  save();
+  return b.until !== 0;
+}
+const blockedMsg = (until) => until === -1 ? "Trop de tentatives échouées : cette adresse est bloquée. Contactez l'administrateur." : `Trop de tentatives échouées : cette adresse est bloquée jusqu'à ${new Date(until).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}.`;
 const emailOk = (e) => typeof e === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length < 200;
 
 // ---------- Claude ----------
@@ -156,6 +188,7 @@ async function api(req, res, url) {
   if (route === "GET /api/plans") return send(res, 200, { devise: plans.devise, promo: plans.promo, offres: plans.offres, paiement: plans.paiement });
 
   if (route === "POST /api/signup") {
+    if (blockedUntil(ipOf(req))) return send(res, 403, { error: blockedMsg(blockedUntil(ipOf(req))) });
     if (limited("signup:" + ipOf(req), 5, 3600_000)) return send(res, 429, { error: "Trop d'inscriptions depuis cette adresse, réessayez plus tard." });
     const { name, email, password } = await readBody(req);
     const e = String(email || "").trim().toLowerCase();
@@ -170,9 +203,16 @@ async function api(req, res, url) {
   if (route === "POST /api/login") {
     const { email, password } = await readBody(req);
     const e = String(email || "").trim().toLowerCase();
-    if (limited("login:" + ipOf(req), 20, 900_000) || limited("login:" + e, 8, 900_000)) return send(res, 429, { error: "Trop d'essais. Patientez 15 minutes." });
+    const ip = ipOf(req), until = blockedUntil(ip);
+    if (until) return send(res, 403, { error: blockedMsg(until) });
+    if (limited("login:" + e, 8, 900_000)) return send(res, 429, { error: "Trop d'essais pour ce compte. Patientez 15 minutes." });
     const u = Object.values(db.users).find((x) => x.email === e);
-    if (!u || typeof password !== "string" || !(await checkPw(password, u.pw))) return send(res, 401, { error: "E-mail ou mot de passe incorrect." });
+    if (!u || typeof password !== "string" || !(await checkPw(password, u.pw))) {
+      if (loginFailed(ip, e)) return send(res, 403, { error: blockedMsg(db.blocked[ip].until) });
+      const left = MAX_FAILS - db.blocked[ip].fails;
+      return send(res, 401, { error: `E-mail ou mot de passe incorrect. Encore ${left} essai${left > 1 ? "s" : ""} avant le blocage de votre adresse.` });
+    }
+    if (db.blocked?.[ip]) { delete db.blocked[ip]; }
     openSession(res, u); await save();
     return send(res, 200, publicUser(u));
   }
@@ -259,7 +299,8 @@ async function api(req, res, url) {
     if (u.role !== "admin") return send(res, 403, { error: "Réservé à l'administrateur." });
     if (route === "GET /api/admin/overview") {
       const users = Object.values(db.users).map(publicUser).sort((a, b) => (db.users[b.id].created || 0) - (db.users[a.id].created || 0));
-      return send(res, 200, { users, requests: db.requests.slice().reverse().slice(0, 200), ai: HAS_KEY, model: HAS_KEY ? MODEL : null });
+      const blocked = Object.entries(db.blocked || {}).filter(([ip]) => blockedUntil(ip)).map(([ip, b]) => ({ ip, until: b.until, fails: b.fails, last: b.last, emails: b.emails || [] }));
+      return send(res, 200, { users, requests: db.requests.slice().reverse().slice(0, 200), ai: HAS_KEY, model: HAS_KEY ? MODEL : null, blocked, maxFails: MAX_FAILS, blockMinutes: BLOCK_MIN });
     }
     if (route === "POST /api/admin/activate") {
       const { uid, offre, mois, request } = await readBody(req);
@@ -278,6 +319,11 @@ async function api(req, res, url) {
       if (!r || !["en attente", "annulée", "payée"].includes(status)) return send(res, 400, { error: "Demande inconnue." });
       r.status = status; await save();
       return send(res, 200, r);
+    }
+    if (route === "POST /api/admin/unblock") {
+      const { ip } = await readBody(req);
+      if (db.blocked?.[ip]) { delete db.blocked[ip]; await save(); }
+      return send(res, 200, { ok: true });
     }
     if (route === "POST /api/admin/reset") {
       const { uid } = await readBody(req);

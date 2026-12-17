@@ -28,7 +28,7 @@ Plateforme de préparation au TCF à héberger soi-même : TCF IRN (carte de sé
   - nombre d'examens par mois ;
   - rapport PDF ;
   - corrections par IA par mois.
-- Paiement par activation manuelle : le client choisit une offre et reçoit une référence avec vos instructions de paiement (virement, CashPlus, Wafacash). Vous activez son offre en un clic dans l'espace admin.
+- Paiement par activation manuelle : le client choisit une offre et reçoit une référence avec vos instructions de paiement (CashPlus, Wafacash). Vous activez son offre en un clic dans l'espace admin.
 - L'historique des résultats est enregistré sur le serveur pour chaque compte.
 
 **En option, plus tard :** correction détaillée par IA. Il suffit d'ajouter une clé API Anthropic dans `.env`, et seule l'offre Premium y a accès (40 corrections par mois par défaut).
@@ -48,6 +48,8 @@ docker compose up -d --build
 La plateforme est ensuite disponible sur `http://IP-DE-VOTRE-SERVEUR:2443`. Connectez-vous avec l'e-mail et le mot de passe admin choisis dans `.env`. Le lien « Admin » se trouve en haut de la page.
 
 Pensez à ouvrir le port dans le pare-feu, par exemple `sudo ufw allow 2443/tcp`.
+
+Le dossier `data/` est créé et ses droits sont réglés automatiquement au démarrage. Aucun `chown` n'est nécessaire.
 
 Commandes utiles :
 
@@ -71,7 +73,6 @@ sudo certbot certonly --standalone -d tcf.mondomaine.ma
 mkdir -p certs
 sudo cp /etc/letsencrypt/live/tcf.mondomaine.ma/fullchain.pem certs/
 sudo cp /etc/letsencrypt/live/tcf.mondomaine.ma/privkey.pem certs/
-sudo chmod 644 certs/*.pem
 ```
 
 Dans `.env`, décommentez ces deux lignes :
@@ -91,7 +92,6 @@ Le certificat est valable 90 jours. Pour le renouveler, lancez `sudo certbot ren
 mkdir -p certs
 openssl req -x509 -newkey rsa:2048 -nodes -days 825 -subj "/CN=prepa-tcf" \
   -keyout certs/privkey.pem -out certs/fullchain.pem
-chmod 644 certs/*.pem
 ```
 
 Activez `TLS_CERT` et `TLS_KEY` dans `.env` comme dans l'option A. Le navigateur affichera un avertissement, ce qui convient pour un usage personnel mais pas pour des clients.
@@ -110,9 +110,21 @@ Au premier démarrage, le fichier `data/plans.json` est créé. Modifiez-le, pui
 - `examens_par_mois` : un nombre, ou `null` pour un accès illimité.
 - `pdf` : `true` ou `false`.
 - `ia_par_mois` : le nombre de corrections par IA (0 = aucune).
-- `paiement` : **remplacez les « À COMPLÉTER »** par votre RIB, le nom du bénéficiaire CashPlus ou Wafacash et votre numéro WhatsApp.
+- `paiement` : **remplacez les « À COMPLÉTER »** par le nom du bénéficiaire CashPlus ou Wafacash et votre numéro WhatsApp.
 
 Avec 3 et 6 mois, la remise est de 10 % et 20 %.
+
+## Sécurité des connexions
+
+- **Mot de passe admin** : écrivez-le seulement dans le fichier `.env` de votre serveur (`ADMIN_PASSWORD=...`), jamais dans le code ni sur GitHub. Il est appliqué à chaque démarrage : pour en changer, modifiez `.env` puis lancez `docker compose up -d`.
+- **Blocage automatique** : après **3 échecs de connexion**, l'adresse IP d'où viennent les essais est bloquée pendant 60 minutes, pour tous les comptes. Ces réglages se changent dans `.env` :
+  - `LOGIN_MAX_ATTEMPTS` : le nombre d'échecs autorisés ;
+  - `LOGIN_BLOCK_MINUTES` : la durée du blocage (`0` = blocage jusqu'au déblocage manuel) ;
+  - `ALLOWED_IPS` : les adresses jamais bloquées, par exemple la vôtre.
+- **Débloquer une adresse** :
+  - dans **Mon compte → Administration → Adresses bloquées** ;
+  - ou, si c'est vous qui êtes bloqué, avec `UNBLOCK_IPS=votre.ip` (ou `all`) dans `.env`, puis `docker compose up -d`. Videz ensuite la ligne.
+- Si un proxy (Nginx, Caddy) est placé devant la plateforme, ajoutez `TRUST_PROXY=1` pour que le blocage vise l'adresse réelle du visiteur.
 
 ## Gérer les clients (espace admin)
 
